@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Метро Києва в 3D</title>
+<meta name="claude:search" content="Interactive 3D map of the whole Kyiv Metro: three lines, 52 stations, tunnels at their real depth, escalators, transfer passages and two Dnipro bridges, over a shaded relief of the city. Search a station and look inside, compare depths on a line profile, walk an exit or transfer, step inside a finished station hall at eye level, or ride a blue and yellow train between any two stations. A transit app with white panels over a realistic city model.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--l0:#d0202a;--l1:#1f63b8;--l2:#0f8a4e;--bg:light-dark(#ffffff,#16191d);--ink:light-dark(#14171b,#f1f3f5);--soft:light-dark(#5d646d,#a3abb5);--fill:light-dark(#eff1f3,#23282e);--fill2:light-dark(#e2e5e9,#2f363e);--rule:light-dark(#e3e6e9,#2b3138);--main:light-dark(#14171b,#f1f3f5);--onmain:light-dark(#ffffff,#14171b);--sh:0 10px 34px #0b10183d,0 1px 3px #0b101833}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#cddbe2;color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.12;letter-spacing:-.015em}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#1f63b8,#7fb2f0);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--fill);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.btn:hover{background:var(--fill2)}.btn:disabled{opacity:.45;cursor:default}
+.main{background:var(--main);color:var(--onmain)}.main:hover{background:var(--main);opacity:.88}
+.ico{width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;display:grid;place-items:center;flex:none}.ico:hover{background:var(--fill)}
+.ico svg,.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bdg{display:inline-grid;place-items:center;height:24px;padding:0 7px;border-radius:6px;color:#fff;font-weight:700;font-size:13px;flex:none}
+.l0{background:var(--l0)}.l1{background:var(--l1)}.l2{background:var(--l2)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#86aecb,#cddbe2 34%)}
+#earth{position:absolute;inset:0;background:#1b1917;opacity:0}
+#scene canvas{display:block;position:absolute;inset:0;touch-action:none;outline:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 45%,#07080b80);opacity:0}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;font-weight:600;color:#14171b}
+#wait i{display:block;width:220px;height:5px;border-radius:3px;background:#14171b26;overflow:hidden}#wait b{display:block;height:100%;width:4%;background:#14171b;border-radius:3px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;line-height:1.2;padding:4px 8px;border:0;border-radius:6px;background:#fff;color:#14171b;box-shadow:0 1px 5px #0b101852}
+#labels button{pointer-events:auto;color:#fff}#labels button:hover{filter:brightness(1.12)}
+#labels .l0{background:var(--l0)}#labels .l1{background:var(--l1)}#labels .l2{background:var(--l2)}
+#labels .big{font-size:17px;font-weight:700;padding:6px 11px;border-radius:8px}
+#labels .t{background:#14171b;color:#fff}
+#labels .d,#labels .w,#labels .n{background:none;box-shadow:none;text-shadow:0 0 4px #fffc,0 0 2px #fff}
+#labels .d{font-size:15px;font-weight:700}#labels .w{color:#1d4c69;font-size:15px}#labels .n{font-weight:500;color:#39424c}
+.dk #labels .d,.dk #labels .n{color:#dfe5eb;text-shadow:0 0 4px #000c,0 0 2px #000}
+</style>
+<main id="scene"><div id="earth"></div><div id="vig"></div><div id="labels"></div>
+<div id="wait"><span>Завантажую мережу</span><i><b id="bar"></b></i></div></main>
+<style>
+#panel,#dock,#tools{position:absolute;z-index:5;background:var(--bg);box-shadow:var(--sh)}
+#panel{left:16px;top:16px;width:372px;max-height:calc(100% - 32px);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+#top{padding:14px 16px 12px;display:grid;gap:12px;border-bottom:1px solid var(--rule)}
+#top header{display:flex;align-items:center;gap:4px;margin-right:-8px}
+h1{font-size:21px;font-weight:800;flex:1}
+#find{position:relative}
+#find svg{position:absolute;left:13px;top:13px;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round}
+#q{width:100%;height:44px;border:0;border-radius:10px;padding:0 12px 0 40px;background:var(--fill);font-size:16px}#q::placeholder{color:var(--soft)}
+#list{position:absolute;z-index:9;left:0;right:0;top:48px;margin:0;padding:6px;list-style:none;background:var(--bg);border-radius:12px;box-shadow:var(--sh);max-height:320px;overflow:auto}#list:empty{display:none}
+#list button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;border:0;background:none;text-align:left;padding:0 10px;border-radius:8px;font-weight:500}#list button:hover,#list .on{background:var(--fill)}
+#modes{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--fill)}
+#modes button{height:40px;border:0;border-radius:9px;background:none;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+#modes button:hover{background:var(--fill2)}#modes [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0b101833}
+#body{overflow:auto;overscroll-behavior:contain;padding:16px;display:grid;gap:16px;align-content:start}
+#card{display:grid;gap:12px}
+#badge:empty{display:none}#title{display:flex;align-items:center;gap:10px}#title h2{flex:1;font-size:25px;overflow-wrap:break-word}#title #nav{display:flex;margin-right:-8px}
+#text{margin:0;color:var(--soft)}#text b{color:var(--ink);font-weight:600}
+#facts{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:end}
+#facts .n{color:var(--ink)!important;grid-row:span 3;font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1;align-self:center}#facts .n small{font-size:17px;letter-spacing:0;font-weight:700}
+#facts dt{display:none}#facts dd{margin:0;color:var(--soft)}#facts dd b{color:var(--ink);font-weight:600}
+#act{display:flex;gap:8px;flex-wrap:wrap}#act .btn{flex:1}
+.sec h3{font-size:14px;color:var(--soft);font-weight:600;letter-spacing:0;margin-bottom:6px}
+.rows{display:grid;margin:0 -8px}
+.rows button{display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 8px;border:0;border-radius:9px;background:none;text-align:left;font-weight:500}
+.rows button:hover{background:var(--fill)}.rows [aria-pressed=true]{background:var(--fill2)}
+.rows span{flex:1}.rows small{display:block;color:var(--soft);font-size:13px;font-weight:400}.rows em{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.rows .no{display:grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:6px;background:#1f8a4c;color:#fff;font-weight:700;font-size:13px}
+.rows .no.x{background:#14171b}
+.rail button{min-height:36px;padding-block:0;position:relative}
+.rail i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--c);position:relative;z-index:1;margin-inline:4px}
+.rail button::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:4px;background:var(--c)}.rail button:first-child::before{top:50%}.rail button:last-child::before{bottom:50%}
+.rail small{display:inline!important;margin-left:8px;padding:2px 7px;border-radius:5px;background:var(--fill2);font-size:12px!important;font-weight:500!important}
+.planning>#top,.planning>#body{display:none}
+#plan{display:flex;flex-direction:column;min-height:0;flex:1}
+#phead{display:flex;align-items:center;gap:4px;padding:10px 16px 6px 8px}#phead h2{font-size:21px;font-weight:800}
+#pf{margin:0 16px 12px;border-radius:12px;background:var(--fill);position:relative;padding-right:52px;flex:none}
+.pfr{display:flex;align-items:center;gap:12px;height:50px;padding-left:16px;position:relative;border-radius:12px}
+.pfr+.pfr::before{content:"";position:absolute;left:42px;right:0;top:0;border-top:1px solid var(--rule)}
+.pfr>i{flex:none;width:14px;height:14px;border-radius:50%;border:3px solid var(--c,var(--soft));background:var(--bg)}
+.pfr input{flex:1;height:100%;border:0;background:none;outline:none;font-size:16px;font-weight:600;padding:0;text-overflow:ellipsis}.pfr input::placeholder{color:var(--soft);font-weight:500}
+.pfr.on{background:var(--bg);box-shadow:0 0 0 2px light-dark(#1f63b8,#7fb2f0);z-index:1}.pfr.on::before,.pfr.on+.pfr::before{display:none}
+#swap{position:absolute;right:4px;top:28px}#swap:hover{background:var(--fill2)}
+#pick{display:flex;flex-direction:column;min-height:0;flex:1}
+#ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:0 16px 8px;border-radius:12px;background:var(--fill);flex:none}
+#ptabs button{height:40px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}#ptabs button:hover{background:var(--fill2)}#ptabs [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0b101833}
+#pl{overflow:auto;overscroll-behavior:contain;min-height:0;margin:0;padding:0 16px 14px;list-style:none;scroll-padding:8px}
+#pl li{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 10px 0 4px;border-radius:9px;font-weight:500;cursor:pointer;position:relative}
+#pl li:hover,#pl li.hi{background:var(--fill)}#pl li[aria-selected=true]{font-weight:700}#pl li[aria-disabled=true]{color:var(--soft);cursor:default;background:none}
+#pl li>span:nth-of-type(1){flex:1}#pl em{font-style:normal;color:var(--soft);font-size:13px;font-weight:500;flex:none}
+#pl.rl li i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--c);position:relative;z-index:1;margin-inline:5px}#pl.rl li[aria-selected=true] i{background:var(--c)}
+#pl.rl li::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:4px;background:var(--c)}#pl.rl li:first-child::before{top:50%}#pl.rl li:last-child::before{bottom:50%}
+#pl .none{color:var(--soft);cursor:default;background:none!important}
+#ptip{margin:0;padding:10px 16px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px;flex:none}
+#res{overflow:auto;min-height:0;flex:1;padding:4px 16px 16px;display:grid;gap:16px;align-content:start}
+#sum{margin:0;display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;color:var(--soft)}#sum b{color:var(--ink);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.seg{--w:14px;position:relative;display:grid;padding-left:32px}.seg::before{content:"";position:absolute;left:5px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--c)}
+.seg .st{display:flex;align-items:center;gap:10px;min-height:30px;font-weight:700;font-size:16px;position:relative}.seg .st::before{content:"";position:absolute;left:-32px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.seg .mid{color:var(--soft);font-size:14px;padding:0 0 4px}.seg summary{cursor:pointer;color:var(--soft);font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px;border-radius:6px;list-style:none}.seg summary::-webkit-details-marker{display:none}.seg summary:hover{color:var(--ink)}
+.seg summary svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.seg [open] summary svg{transform:rotate(180deg)}
+.seg ul{list-style:none;margin:0 0 6px;padding:0}.seg li{padding:4px 0;position:relative;font-weight:500}.seg li::before{content:"";position:absolute;left:-28px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--bg)}
+.chg{display:flex;align-items:center;gap:14px;margin:-8px 0;padding-left:2px;color:var(--soft);font-size:14px}.chg svg{width:20px;height:20px;margin-left:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:14px;color:var(--soft)}
+#pgo{padding:12px 16px 16px;border-top:1px solid var(--rule);flex:none}#pgo .btn{width:100%;min-height:48px;font-size:16px}
+#fold{display:none}
+@media(max-width:820px){#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:52%;border-radius:18px 18px 0 0}#top{padding:10px 14px;gap:9px}#body{padding:14px}#fold{display:grid}.folded #body,.folded #modes{display:none}h1{font-size:18px}#title h2{font-size:22px}#panel.planning{max-height:64%}#panel.picking{max-height:88%;height:88%}#ptip,#panel.picking~#tools{display:none}}
+</style>
+<aside id="panel" aria-label="Панель керування">
+<div id="top"><header><h1>Метро Києва</h1>
+<button class="ico" id="how" aria-label="Наскільки це точно"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg></button>
+<button class="ico" id="fold" aria-label="Згорнути або розгорнути панель"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></header>
+<div id="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Знайти станцію" aria-label="Знайти станцію" autocomplete="off"><ul id="list"></ul></div>
+<div id="modes" role="group" aria-label="Лінії"></div></div>
+<div id="body">
+<div id="card"><div id="title"><span id="badge"></span><h2 id="name">Уся мережа</h2><span id="nav"></span></div><dl id="facts" hidden></dl><p id="text" aria-live="polite"></p><div id="act"></div></div>
+<div class="sec" id="rsec" hidden><h3>Виходи й переходи</h3><div class="rows" id="routes"></div></div>
+<div class="sec"><h3 id="sh"></h3><div class="rows" id="stops"></div></div>
+</div>
+<form id="plan" hidden><div id="phead"><button type="button" class="ico" id="pback" aria-label="Закрити маршрут"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Маршрут</h2></div>
+<div id="pf">
+<div class="pfr" data-f="from"><i></i><input id="from" role="combobox" aria-expanded="false" aria-controls="pl" aria-autocomplete="list" aria-label="Звідки" placeholder="Звідки" autocomplete="off" spellcheck="false"></div>
+<div class="pfr" data-f="to"><i></i><input id="to" role="combobox" aria-expanded="false" aria-controls="pl" aria-autocomplete="list" aria-label="Куди" placeholder="Куди" autocomplete="off" spellcheck="false"></div>
+<button type="button" class="ico" id="swap" aria-label="Поміняти станції місцями"><svg viewBox="0 0 24 24"><path d="M8 4v15m0 0-4-4m4 4 4-4M16 20V5m0 0-4 4m4-4 4 4"/></svg></button></div>
+<div id="pick"><div id="ptabs" role="group" aria-label="Лінія"></div><ul id="pl" role="listbox" aria-label="Станції"></ul><p id="ptip">Станцію можна вибрати й на карті.</p></div>
+<div id="res" hidden><p id="sum" aria-live="polite"></p><div id="itin" style="display:grid;gap:16px"></div></div>
+<div id="pgo" hidden><button class="btn main" id="ridego">Поїхати</button></div></form></aside>
+<style>
+#dock{left:404px;right:76px;bottom:16px;border-radius:16px;padding:12px 16px}
+#dock:not(:has(>:not([hidden]))){display:none}
+#line{overflow-x:auto}#line svg{display:block;width:100%;min-width:900px;height:208px}
+#line text,#prof text{font-size:13px;fill:var(--ink)}#line g{cursor:pointer}#line g:hover text,#line g:focus text{font-weight:700}#line g:focus{outline:none}#line g:hover circle,#line g:focus circle{stroke-width:4}
+#ride,#walk,#ins{display:grid;gap:10px}#ins .top{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap}#ins h2{font-size:20px}.tip{color:var(--soft);font-size:14px}
+.inside #labels,.inside #hint,.inside #tools{display:none}.inside #scene canvas{cursor:grab}.inside #scene canvas:active{cursor:grabbing}
+@media(min-width:821px){.inside #panel{display:none}.inside #dock{left:50%;right:auto;transform:translateX(-50%);width:min(820px,calc(100% - 32px))}}
+#ride .top{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+#ride h2,#walk h2{font-size:20px}#dest{color:var(--soft);font-size:14px}
+#read{display:flex;gap:26px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+#read span{display:grid;color:var(--soft);font-size:13px;line-height:1.3}#read b{color:var(--ink);font-size:19px;font-weight:700}
+#prof{display:block;width:100%;height:92px}
+.ctl{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
+.ctl input[type=range]{flex:1;min-width:110px;height:44px;accent-color:var(--ink);margin:0}
+#speeds,.sg{display:flex;gap:2px;flex:none;padding:3px;border-radius:10px;background:var(--fill)}#speeds button,.sg button{min-width:42px;padding:0 12px;height:38px;border:0;border-radius:8px;background:none;font-weight:600}#speeds [aria-pressed=true],.sg [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0b101833}
+#onl{display:flex;gap:8px;align-items:center;flex:none;font-weight:500;min-height:44px}#onl input{width:20px;height:20px;accent-color:var(--ink)}
+#go,#play{min-width:104px}#wtext{margin:0;color:var(--soft)}#wtext b{color:var(--ink)}
+#tools{right:16px;top:16px;border-radius:12px;display:grid;padding:4px}#tools hr{border:0;border-top:1px solid var(--rule);margin:4px 6px;width:auto}
+#hint{position:absolute;z-index:4;right:76px;top:22px;padding:5px 10px;border-radius:8px;font-size:13px;font-weight:500;background:var(--bg);box-shadow:var(--sh);pointer-events:none}
+@media(max-width:820px){#dock{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding:12px 14px}#line{display:none!important}.busy #panel{display:none}#read{gap:6px 18px}#read b{font-size:16px}#tools{right:10px;top:10px}#hint{display:none}#prof{height:76px}#ins .ctl{flex-wrap:wrap}#ins #ipos{order:-1;flex:1 0 100%;height:34px}#ins .kb{display:none}#iout,#iturn,#iup{flex:1;padding:0 8px}#ilane{flex:1 0 100%;order:-1}#ilane button{flex:1;padding:0 6px}}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);max-width:660px;width:calc(100% - 32px);max-height:85vh;overflow:auto;padding:26px;box-shadow:var(--sh)}
+dialog::backdrop{background:#0b101899}dialog h2{font-size:24px;margin-bottom:14px}dialog li{margin-bottom:9px}dialog ul{padding-left:20px}dialog a{color:light-dark(#1f63b8,#7fb2f0)}
+</style>
+<section id="dock" aria-label="Профіль і поїздка">
+<div id="line" hidden></div>
+<div id="ride" hidden><div class="top"><div><h2 id="rname"></h2><span id="dest"></span></div><div id="read"></div></div>
+<svg id="prof" role="img" aria-label="Профіль колії між станціями"></svg>
+<div class="ctl"><button class="btn main" id="go">Пауза</button><input id="rpos" type="range" min="0" max="1000" value="0" aria-label="Місце потяга між станціями"><span id="speeds" role="group" aria-label="Швидкість симуляції"></span><label id="onl"><input type="checkbox" id="on">До кінцевої</label><button class="btn" id="skip">До зупинки</button><button class="btn" id="stop">Завершити</button></div></div>
+<div id="walk" hidden><h2 id="wname"></h2><p id="wtext" aria-live="polite"></p><div class="ctl"><button class="btn main" id="play">Пройти</button><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Місце на маршруті"><button class="btn" id="wstop">Завершити</button></div></div>
+<div id="ins" hidden><div class="top"><h2 id="iname"></h2><span class="tip">Тягніть, щоб озирнутися.<span class="kb"> Стрілки або W і S, щоб іти.</span></span></div><div class="ctl"><button class="btn main" id="iout">Вийти</button><input id="ipos" type="range" min="0" max="1000" value="100" aria-label="Місце вздовж платформи"><span id="ilane" class="sg" role="group" aria-label="Де стояти"></span><button class="btn" id="iup">До виходу</button><button class="btn" id="iturn">Розвернутися</button></div></div>
+</section>
+<div id="tools" role="group" aria-label="Камера">
+<button class="ico" id="zin" aria-label="Наблизити"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="ico" id="zout" aria-label="Віддалити"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><hr>
+<button class="ico" id="north" aria-label="Повернути на північ"><svg viewBox="-12 -12 24 24"><g id="needle"><path d="M0-9 4 1H-4Z" fill="#d0202a" stroke="none"/><path d="M0 9-4-1H4Z" fill="currentColor" stroke="none" opacity=".45"/></g></svg></button>
+<button class="ico" id="tilt" aria-label="Вигляд згори або збоку"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+<button class="ico" id="full" aria-label="На весь екран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div id="hint" hidden></div>
+<dialog id="dlg" aria-labelledby="dh">
+<h2 id="dh">Що тут точне, а що спрощене</h2>
+<ul>
+<li><b>План.</b> Колії в обох напрямках, платформи, підземні проходи, ескалатори та виходи взято з OpenStreetMap.</li>
+<li><b>Глибина станцій.</b> Узята з таблиці станцій у Вікіпедії. Джерела розходяться, тому глибину узгоджено з довжиною ескалаторів і сходів на карті. У моделі вона може відрізнятися від довідкової на кілька метрів, а на окремих глибоких станціях до 12 м.</li>
+<li><b>«Хрещатик» і «Майдан».</b> Для «Хрещатика» довідники дають 60 або 102 м, для «Майдану» 60 або 72 м. У моделі рівні обчислено за ескалаторами переходу: «Майдан» нижче приблизно на 23 м.</li>
+<li><b>Профіль тунелів між станціями</b> умовний: плавна крива від платформи до платформи.</li>
+<li><b>Південний міст</b> побудовано за справжніми прольотами й висотою пілона (135 м), місце пілона взято з карти. Висота полотна над водою оцінена.</li>
+<li><b>Міст Метро</b> побудовано за шириною ярусів і довжиною прогонів із Вікіпедії. Порядок прогонів і висота над водою оцінені.</li>
+<li><b>Інтер'єри.</b> Кольори, матеріали, форму колон, підлогу й типи світильників підібрано за описами та фото у Вікіпедії. Це впізнавані, але спрощені зали: розміри типові, художні панно й вітражі замінено умовним візерунком. «Мостицьку», «Варшавську» й «Виноградар» показано так, як вони можуть виглядати. Де на карті немає сходів від платформи, їх домальовано.</li>
+<li><b>Рельєф</b> із супутникових даних SRTM, у щільній забудові можлива похибка в кілька метрів. На загальному вигляді висоту розтягнуто, біля станцій масштаб справжній. На вигляді однієї лінії висоту розтягнуто сильніше, щоб було видно глибину.</li>
+<li><b>Забудова біля наземних станцій</b> від «Дніпра» до «Лісової»: контури будинків, дороги й мости з OpenStreetMap. Поверховість вказано приблизно для половини будинків, решту оцінено за типом і площею. Фасади, кольори, авто й дерева у дворах умовні.</li>
+<li><b>Карта міста</b> стилізована за кольорами мапи OpenStreetMap. Дерева розставлено умовно там, де на мапі зелень.</li>
+<li><b>Метро на Виноградар</b> ще не працює. Трасу, розвилку й місця станцій узято з OpenStreetMap, глибину «Мостицької» та «Варшавської» з української Вікіпедії. На карті колії цього перегону лежать одна над одною, бо тунель двоярусний. Який ярус у який бік і на якій висоті, оцінено. Глибина «Виноградаря», форма під'їзду до станцій і всі виходи умовні. Поїзди в моделі їздять лише до «Сирця», але проїхатися новою ділянкою можна.</li>
+<li><b>Поїзди й пасажири</b> умовні, це не розклад. У поїздці потяг розганяється до 65 км/год, справжня швидкість на перегоні може відрізнятися.</li>
+</ul>
+<p>Джерела: <a href="https://www.openstreetmap.org/copyright">© учасники OpenStreetMap</a>, <a href="https://en.wikipedia.org/wiki/List_of_Kyiv_Metro_stations">список станцій у Вікіпедії</a>, <a href="https://uk.wikipedia.org/wiki/Міст_Метро">Вікіпедія: Міст Метро</a>, <a href="https://structurae.net/en/structures/dnepr-river-south-bridge">Південний міст у Structurae</a>, <a href="https://www.opentopodata.org/">рельєф SRTM через Open Topo Data</a>, <a href="https://open-meteo.com/">рельєф на Виноградарі з Open-Meteo</a>, <a href="https://uk.wikipedia.org/wiki/Мостицька_(станція_метро)">Вікіпедія: Мостицька</a>, <a href="https://www.slovoidilo.ua/2026/11/27/novyna/suspilstvo/kmda-povidomyly-koly-zavershytsya-budivnycztvo-dvox-novyx-stanczij-metro-stolyczi">КМДА про строки будівництва</a>.</p>
+<button class="btn main" id="close">Закрити</button>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="halls.js"></script>
+<script src="city.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
