@@ -1,39 +1,39 @@
-# Метро Києва в 3D
+# Kyiv Metro in 3D
 
-Інтерактивна 3D-модель київського метро в браузері: усі станції, тунелі, ескалатори, переходи й виходи на справжніх місцях і глибинах.
+An interactive 3D model of the Kyiv metro in the browser: stations, tunnels, escalators, passages and exits, placed from map data and reference station depths.
 
-**Подивитися:** https://claude.ai/artifact/GSnVAWDtbn5Jtk5o87HG8q
+## Features
 
-## Що вміє
+- View the whole network, a single line with its depth profile, or one station.
+- Ride a train from any station to any other, including transfers.
+- Walk through a station and take the escalator up to the street.
+- See the Southern Bridge, the Metro Bridge, the buildings from Dnipro to Lisova, and the future extension to Vynohradar.
 
-- показує всю мережу, окрему лінію з профілем глибини або одну станцію;
-- возить потягом від будь-якої станції до будь-якої, з пересадками;
-- дає пройтися станцією зсередини та піднятися ескалатором до вулиці;
-- містить Південний міст, Міст Метро, забудову від «Дніпра» до «Лісової» й майбутню ділянку на Виноградар.
+The interface is in Ukrainian.
 
-## Запуск
+## Running locally
 
-Збірки немає, потрібен лише будь-який статичний сервер:
+There is no build step. Any static server works:
 
 ```
 python3 -m http.server 8000
 ```
 
-Далі відкрийте http://localhost:8000. Подвійним кліком по `index.html` не запуститься, бо сторінка завантажує JSON. three.js r128 і шрифт Onest беруться з CDN.
+Then open http://localhost:8000. Opening `index.html` directly from disk will not work, because the page loads JSON files. three.js r128 and the Onest font are loaded from CDNs.
 
-## Структура
+## Structure
 
-| Файл | Що в ньому |
+| File | Contents |
 |---|---|
-| `index.html` | розмітка, стилі, довідка про точність |
-| `app.js` | сцена, тунелі, потяги, поїздки, прогулянка, інтерфейс |
-| `halls.js` | інтер'єри станцій |
-| `city.js` | будинки, дороги, авто |
-| `data.json`, `city.json` | готові дані моделі |
-| `land.jpg` | стилізована карта міста |
-| `pipeline/` | скрипти, що збирають дані із сирих у `pipeline/raw/` |
+| `index.html` | markup, styles, accuracy notes |
+| `app.js` | scene, tunnels, trains, rides, walk mode, interface |
+| `halls.js` | station interiors |
+| `city.js` | buildings, roads, cars |
+| `data.json`, `city.json` | generated model data |
+| `land.jpg` | stylised city map |
+| `pipeline/` | scripts that generate the data from the raw files in `pipeline/raw/` |
 
-Перезібрати `data.json` і `city.json`:
+To regenerate `data.json` and `city.json`:
 
 ```
 cd pipeline
@@ -41,12 +41,12 @@ pip install -r requirements.txt
 python3 build.py && python3 solve.py && python3 emit.py && python3 city.py
 ```
 
-## Точність
+## Accuracy
 
-План узято з OpenStreetMap, глибини станцій із Вікіпедії. Профіль тунелів між станціями, інтер'єри, фасади й приблизно половина поверховості умовні або оцінені. Повний перелік є в самій моделі, кнопка «і» біля назви.
+The layout comes from OpenStreetMap and the station depths from Wikipedia. Tunnel profiles between stations, interiors and facades are approximate, and about half of the building heights are estimated. The full list is in the app, behind the info button next to the title.
 
-## Дані та джерела
+## Data and sources
 
-- Колії, станції, виходи, будинки, дороги й кольори карти: © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright), ліцензія [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Вона поширюється й на похідні `data.json`, `city.json` та `pipeline/raw/`.
-- Рельєф: SRTM через [Open Topo Data](https://www.opentopodata.org/) та [Open-Meteo](https://open-meteo.com/).
-- Глибини й описи станцій: [Вікіпедія](https://en.wikipedia.org/wiki/List_of_Kyiv_Metro_stations).
+- Tracks, stations, exits, buildings, roads and map colours: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The licence also covers the derived `data.json`, `city.json` and the OpenStreetMap extracts in `pipeline/raw/`.
+- Terrain: SRTM via [Open Topo Data](https://www.opentopodata.org/), and [Open-Meteo](https://open-meteo.com/).
+- Station depths and descriptions: [Wikipedia](https://en.wikipedia.org/wiki/List_of_Kyiv_Metro_stations).
